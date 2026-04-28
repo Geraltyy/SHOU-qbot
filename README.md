@@ -5,6 +5,7 @@ QBot 是一个面向 QQ 群的校园智能助手。项目使用 FastAPI 接收 Q
 ## 功能概览
 
 - 使用展示
+
 [img1.webp](img_show%2Fimg1.webp)
 
 [img2.webp](img_show%2Fimg2.webp)
