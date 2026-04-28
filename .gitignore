@@ -1,0 +1,10 @@
+/venv/
+/.idea/
+/app/datas/
+/app/logs/
+.env
+__pycache__/
+*.pyc
+/app/datas/vector_store/
+/app/static/
+
