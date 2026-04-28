@@ -6,11 +6,11 @@ QBot 是一个面向 QQ 群的校园智能助手。项目使用 FastAPI 接收 Q
 
 - 使用展示
 
-[img1.webp](img_show%2Fimg1.webp)
+https://gitee.com/Geralty/SHOU-qbot/blob/master/img_show/img1.webp
 
-[img2.webp](img_show%2Fimg2.webp)
+https://gitee.com/Geralty/SHOU-qbot/blob/master/img_show/img2.webp
 
-[img3.webp](img_show%2Fimg3.webp)
+https://gitee.com/Geralty/SHOU-qbot/blob/master/img_show/img3.webp
 
 ## 功能概览
 
