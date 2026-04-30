@@ -16,11 +16,13 @@ def _get_env(name: str, default: str = "") -> str:
 
 
 class Config:
+
     SILICONFLOW_API_KEY_CHAT = _get_env("SILICONFLOW_API_KEY_chat", "")
     SILICONFLOW_API_KEY_EMBEDDING = _get_env("SILICONFLOW_API_KEY_embedding", "")
     SILICONFLOW_BASE_URL = _get_env("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1")
 
-    CHAT_MODEL = _get_env("CHAT_MODEL", "deepseek-ai/DeepSeek-V3")
+    ROUTER_MODEL = _get_env("ROUTER_MODEL", default="deepseek-ai/DeepSeek-V3")
+    CHAT_MODEL = _get_env("CHAT_MODEL", "Pro/zai-org/GLM-5.1")
     EMBEDDING_MODEL = _get_env("EMBEDDING_MODEL", "Qwen/Qwen3-Embedding-4B")
 
     KAFKA_BOOTSTRAP_SERVERS = _get_env("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
@@ -38,6 +40,17 @@ class Config:
     PUBLIC_BASE_URL = _get_env("PUBLIC_BASE_URL", f"http://127.0.0.1:{APP_PORT}")
 
     BOT_QQ = _get_env("BOT_QQ", "")
+
+    @property
+    def RESPONSE_ACCOUNTS(self):
+        accounts_str = _get_env("RESPONSE_ACCOUNTS", "")
+        if accounts_str:
+            try:
+                return json.loads(accounts_str)
+            except json.JSONDecodeError:
+                print(f"Warning: Failed to parse RESPONSE_ACCOUNTS: {accounts_str}")
+                return []
+        return [{"qq": "", "port": 3000}]  # 默认值
 
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     STATIC_DIR = os.path.join(BASE_DIR, "static")

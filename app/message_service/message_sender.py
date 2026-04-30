@@ -4,7 +4,6 @@ import asyncio
 
 import aiohttp
 
-from app.common.response_account import RESPONSE_ACCOUNTS
 from app.config import config
 from app.utils.cache import RedisCache
 from app.utils.kafka import KafkaConsumer, KafkaEnvelope
@@ -13,10 +12,7 @@ from app.utils.logger import logger
 
 class MessageSender:
     def __init__(self):
-        self.accounts = [
-            {"qq": str(account["qq"]), "port": int(account["port"])}
-            for account in RESPONSE_ACCOUNTS
-        ]
+        self.accounts = ResponseAccounts.get_response_accounts()
         self.cache = RedisCache()
         self.kafka_consumer = KafkaConsumer(
             config.OUTBOUND_TOPIC,
