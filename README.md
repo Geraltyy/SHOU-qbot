@@ -1,32 +1,26 @@
-# QBot RAG校园客服机器人
+# QBot Agent 校园智能客服机器人
 
-QBot 是一个面向 QQ 群的校园智能助手。项目使用 FastAPI 接收 QQ Bot webhook，通过 Kafka 解耦消息接收、AI 处理和消息发送，使用 Redis 做幂等、限流和缓存，并接入 SiliconFlow 兼容 OpenAI API 的大模型能力。
+QBot 是一个面向 QQ 群的校园智能助手。项目基于最新的 Agent 架构重构，使用 FastAPI 接收 QQ Bot webhook，通过 Kafka 解耦消息接收、AI 处理和消息发送，使用 Redis 做幂等、限流和上下文记忆存储，并接入 SiliconFlow 兼容 OpenAI API 的大模型能力。
 
-## 功能概览
+## 使用展示
 
-- 使用展示
+[img4.webp](img_show%2Fimg4.webp)
 
-https://gitee.com/Geralty/SHOU-qbot/blob/master/img_show/img1.webp
+[img5.webp](img_show%2Fimg5.webp)
 
-https://gitee.com/Geralty/SHOU-qbot/blob/master/img_show/img2.webp
+## 核心特性
 
-https://gitee.com/Geralty/SHOU-qbot/blob/master/img_show/img3.webp
-
-## 功能概览
-
-- QQ 群消息 webhook 接入，当前入口为 `POST /message`
-- 触发词过滤，默认只处理以 `shou` 开头的群消息
-- Kafka 异步流水线，避免 webhook 请求阻塞在 AI 调用或消息发送上
-- Redis 消息去重、处理中锁、发送幂等和每日回复限流
-- Agent 工具调用能力：
-  - 查询教师联系方式
-  - 查询本地校园知识库
-  - 枚举并发送本地图片资源
-- RAG 知识库支持：
-  - `simple` 本地关键词检索
-  - `embedding` 向量检索
-  - `auto` 自动根据 embedding API key 选择后端
-- 支持多个 QQ 发送账号轮询或按 `bot_id` 优先发送
+- **多 Agent 意图路由架构**：基于大模型的 Intent Router 自动分发请求，支持闲聊（Chit-chat）、查老师（Teacher Query）、问校园（Campus Info）及复杂任务规划（Plan-and-Execute）等多种 Skill 技能。
+- **MCP 工具标准**：标准化 Agent 工具调用（Model Context Protocol），支持工具隔离与动态挂载。包含工具：教师电话查询、RAG 知识库查询、图片检索发送、长任务中间态消息反馈。
+- **智能对话记忆**：基于 Redis 的群聊上下文动态组装，精准提取单用户最近 10 分钟发言并附带群内全局背景，多轮对话更连贯。
+- **高阶 RAG 知识库**：
+  - 支持 `simple` 关键词和 `embedding` 向量检索。
+  - 引入 BGE Reranker 模型重排机制，大幅提高知识检索精准度。
+- **高可用消息流水线**：
+  - Webhook 接入，默认处理 `shou` 开头指令。
+  - Kafka 异步化缓冲，大模型缓慢生成也不阻塞 Webhook。
+  - Redis 防重、防并发、发送幂等及全局频率限流。
+  - 多 QQ 账号发送池（按 `bot_id` 优先分配或轮询）。
 
 ## 项目结构
 
@@ -159,30 +153,25 @@ QQ Bot webhook
 FastAPI /message
       |
       v
-MessageReceiver
-  - 校验群消息
-  - 解析 CQ 码
-  - 触发词过滤
-  - Redis 去重
+MessageReceiver (校验群消息/CQ码解析/触发词/Redis去重)
       |
       v
 Kafka topic: qq_messages
       |
       v
-MessageProcessorPool
-  - 多 worker 消费
-  - 每日回复限流
-  - 调用 BotAgent
-  - 按需查询教师库、RAG、图片资源
-      |
+MessageProcessorPool (多 worker 并发消费)
+      | -> 提取 Redis Context 记忆
+      | -> Intent Router 意图路由
+      | -> Agent Orchestrator (Tool Call / RAG + Rerank)
+      | -> 异步返回/发送阶段性消息 (Kafka)
       v
 Kafka topic: qq_send_messages
       |
       v
-MessageSender
-  - Redis 发送幂等
-  - 选择发送账号
-  - 调用 QQ Bot HTTP API
+MessageSender (发送账号池轮询/防重复发送/HTTP Call)
+      |
+      v
+QQ 群
 ```
 
 ## RAG 知识库
@@ -280,10 +269,12 @@ http://127.0.0.1:8080/static/example.png
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `SILICONFLOW_API_KEY_chat` | 空 | 聊天模型 API key |
-| `SILICONFLOW_API_KEY_embedding` | 空 | embedding API key |
+| `SILICONFLOW_API_KEY_embedding` | 空 | embedding 与 reranking API key |
 | `SILICONFLOW_BASE_URL` | `https://api.siliconflow.cn/v1` | SiliconFlow API 地址 |
-| `CHAT_MODEL` | `deepseek-ai/DeepSeek-V3` | 聊天模型 |
-| `EMBEDDING_MODEL` | `Qwen/Qwen3-Embedding-4B` | embedding 模型 |
+| `ROUTER_MODEL` | `deepseek-ai/DeepSeek-V3` | 意图路由判定模型 |
+| `CHAT_MODEL` | `Pro/zai-org/GLM-5.1` | Agent 主力聊天模型 |
+| `EMBEDDING_MODEL` | `Qwen/Qwen3-Embedding-4B` | RAG 向量模型 |
+| `RERANKING_MODEL` | `Qwen/Qwen3-Reranker-4B` | RAG 检索重排模型 |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Kafka 地址 |
 | `INBOUND_TOPIC` | `qq_messages` | 入站消息 topic |
 | `OUTBOUND_TOPIC` | `qq_send_messages` | 出站消息 topic |

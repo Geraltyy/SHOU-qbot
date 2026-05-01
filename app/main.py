@@ -1,10 +1,11 @@
 import uvicorn
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.staticfiles import StaticFiles
 
 from app.agent.bot_agent import BotAgent
-from app.agent.rag import RAGKnowledgeBase
+from app.agent.rag.retriever import RAGKnowledgeBase
 from app.api import gateway
 from app.config import config
 from app.message_service.message_processor import MessageProcessorPool
@@ -18,19 +19,8 @@ from app.utils.logger import logger
 
 config.ensure_directories()
 
-app = FastAPI(title="QBot Campus Assistant")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
-app.include_router(gateway.router)
-
-
-@app.on_event("startup")
-async def startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     await DatabasePool.create_pool(config.DB_PATH)
 
     rag_kb = RAGKnowledgeBase()
@@ -64,10 +54,9 @@ async def startup():
     app.state.message_sender = message_sender
 
     logger.info("QBot started. RAG loaded: %s", rag_loaded)
+    
+    yield
 
-
-@app.on_event("shutdown")
-async def shutdown():
     if hasattr(app.state, "message_sender"):
         await app.state.message_sender.stop()
     if hasattr(app.state, "processor_pool"):
@@ -75,6 +64,19 @@ async def shutdown():
     if hasattr(app.state, "message_receiver"):
         await app.state.message_receiver.stop()
     await DatabasePool.close_pool()
+
+app = FastAPI(title="QBot Campus Assistant", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
+app.include_router(gateway.router)
+
+
+
 
 
 if __name__ == "__main__":

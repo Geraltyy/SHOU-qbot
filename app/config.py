@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-
+import json
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
@@ -24,6 +24,7 @@ class Config:
     ROUTER_MODEL = _get_env("ROUTER_MODEL", default="deepseek-ai/DeepSeek-V3")
     CHAT_MODEL = _get_env("CHAT_MODEL", "Pro/zai-org/GLM-5.1")
     EMBEDDING_MODEL = _get_env("EMBEDDING_MODEL", "Qwen/Qwen3-Embedding-4B")
+    RERANKING_MODEL = _get_env("RERANKING_MODEL", "Qwen/Qwen3-Reranker-4B")
 
     KAFKA_BOOTSTRAP_SERVERS = _get_env("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
     INBOUND_TOPIC = _get_env("INBOUND_TOPIC", "qq_messages")

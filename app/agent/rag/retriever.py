@@ -261,6 +261,9 @@ class RAGKnowledgeBase:
         self.vector_store: SearchStore | None = None
         self.backend_name = self._resolve_backend_name()
         self._embeddings = None
+        
+        from app.agent.rag.reranker import DocumentReranker
+        self._reranker = DocumentReranker()
 
     def build(self) -> BuildResult:
         load_result = self._load_documents()
@@ -328,7 +331,22 @@ class RAGKnowledgeBase:
         if self.vector_store is None and not self.load():
             return "Knowledge base is not built yet. Run `python -m app.agent.rag` first."
 
-        docs = self.vector_store.similarity_search(question, k=top_k or config.RAG_TOP_K)
+        # Fetch more initial docs for better reranking
+        initial_k = (top_k or config.RAG_TOP_K) * 3
+        docs = self.vector_store.similarity_search(question, k=initial_k)
+        
+        logger.info("RAG initial search found %d docs for query: %s", len(docs), question)
+        if not docs:
+            return "No related knowledge found."
+            
+        try:
+            # Rerank the docs
+            docs = self._reranker.rerank(question, docs, top_k=top_k or config.RAG_TOP_K)
+            logger.info("RAG rerank returned %d docs", len(docs))
+        except Exception as e:
+            logger.warning(f"Reranking failed, falling back to original search results: {e}")
+            docs = docs[:top_k or config.RAG_TOP_K]
+
         if not docs:
             return "No related knowledge found."
 
