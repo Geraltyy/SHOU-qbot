@@ -4,9 +4,10 @@ QBot 是一个面向 QQ 群的校园智能助手。项目基于最新的 Agent �
 
 ## 使用展示
 
-[img4.webp](img_show%2Fimg4.webp)
+- AI智能助手：
+![img4.webp](img_show%2Fimg4.webp)
 
-[img5.webp](img_show%2Fimg5.webp)
+![img5.webp](img_show%2Fimg5.webp)
 
 ## 核心特性
 
